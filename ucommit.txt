@@ -1,1 +1,1 @@
-Pantalla acostada: componentes a la mitad (antes un cuarto)
+Botones redondos de historial y crear ícono con carteles, y ventana de progreso de descarga

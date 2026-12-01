@@ -102,6 +102,70 @@ Window {
             opacity: bv.enabled?1.0:0.4
         }
     }
+    // Botón redondo verde con ícono dibujado y cartel (tip) al pasar el mouse.
+    // "dibujar" es una función (ctx, ancho, alto) que pinta el ícono en negro.
+    component BotonRedondo: Rectangle{
+        id: br
+        property string tip: ''
+        property var dibujar: function(ctx, w, h){}
+        signal pulsado()
+        width: app.fs*2.4
+        height: width
+        radius: width*0.5
+        color: maBr.pressed?Qt.darker(app.cVerde, 1.5):(maBr.containsMouse?Qt.lighter(app.cVerde, 1.2):app.cVerde)
+        Accessible.role: Accessible.Button
+        Accessible.name: br.tip
+        Accessible.onPressAction: br.pulsado()
+        Canvas{
+            id: cvBr
+            anchors.fill: parent
+            anchors.margins: parent.width*0.22
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                let ctx=getContext('2d')
+                ctx.reset()
+                ctx.strokeStyle=app.cTextoBoton
+                ctx.fillStyle=app.cTextoBoton
+                ctx.lineWidth=Math.max(2, width*0.13)
+                ctx.lineCap='round'
+                ctx.lineJoin='round'
+                br.dibujar(ctx, width, height)
+            }
+        }
+        MouseArea{
+            id: maBr
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: br.pulsado()
+        }
+        Timer{
+            id: tTip
+            interval: 450
+            running: maBr.containsMouse && !maBr.pressed && br.tip!==''
+        }
+        // Cartel a la izquierda del botón
+        Rectangle{
+            visible: maBr.containsMouse && !tTip.running && br.tip!=='' && !maBr.pressed
+            z: 50
+            width: txtTip.contentWidth+app.fs
+            height: txtTip.contentHeight+app.fs*0.6
+            radius: app.fs*0.25
+            color: app.cFondo
+            border.width: 1
+            border.color: app.cVerde
+            anchors.right: parent.left
+            anchors.rightMargin: app.fs*0.5
+            anchors.verticalCenter: parent.verticalCenter
+            Text{
+                id: txtTip
+                text: br.tip
+                font.pixelSize: app.fs*0.9
+                color: app.cVerde
+                anchors.centerIn: parent
+            }
+        }
+    }
     // Ventana de información (Acerca de, Contacto)
     component PanelInfo: Rectangle{
         id: pi
@@ -378,6 +442,7 @@ Window {
                             unikObj.cProject=pn
                             setHistorial(tiAppId.text)
                             unikObj.uUrl=url
+                            xDescarga.iniciar(unikObj.cProject)
                             let descargado=unikObj.downloadGitHubZip(urlZipFile, pn+"_main.zip");
                             if(descargado){
                                 apps.uIdApp=url
@@ -393,6 +458,7 @@ Window {
                                         statusText.text='Descargando '+urlZipFile
                                         setHistorial(tiAppId.text)
                                         unikObj.uUrl=args[2]
+                                        xDescarga.iniciar(unikObj.cProject)
                                         let descargado = unikObj.downloadGitHubZip(urlZipFile, args[1]+"_main.zip");
                                         if(descargado){
                                             apps.uIdApp=url
@@ -431,7 +497,9 @@ Window {
                 spacing: app.fs*0.5
                 anchors.horizontalCenter: parent.horizontalCenter
                 BotonVerde{
+                    id: btnCrearIcono
                     text: "Crear Icono"
+                    visible: false
                     font.pixelSize: app.fs
                     onClicked: {
                         if(tiAppId.text===''){
@@ -642,6 +710,108 @@ Window {
 
     }
 
+    // Ventana de progreso al descargar/actualizar una app
+    Rectangle{
+        id: xDescarga
+        property string appId: ''
+        property real recibido: 0
+        property real total: 0
+        property bool descomprimiendo: false
+        visible: false
+        z: 45
+        anchors.fill: parent
+        color: Qt.rgba(0, 0, 0, 0.85)
+        function iniciar(id){
+            appId=id
+            recibido=0
+            total=0
+            descomprimiendo=false
+            visible=true
+        }
+        function progreso(r, t){
+            recibido=r
+            total=t>0?t:0
+            visible=true
+        }
+        function mb(b){
+            return (b/1048576).toFixed(b<10485760?2:1)+' MB'
+        }
+        MouseArea{anchors.fill: parent}
+        Rectangle{
+            width: Math.min(parent.width-app.fs*2, app.fs*24)
+            height: colDescarga.height+app.fs*2
+            radius: app.fs*0.5
+            color: app.cFondo
+            border.width: 2
+            border.color: app.cVerde
+            anchors.centerIn: parent
+            Column{
+                id: colDescarga
+                spacing: app.fs*0.8
+                width: parent.width-app.fs*2
+                anchors.centerIn: parent
+                Text{
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: (xDescarga.descomprimiendo?'Descomprimiendo ':'Descargando ')+xDescarga.appId
+                    font.pixelSize: app.fs*1.4
+                    font.bold: true
+                    color: app.cVerde
+                }
+                Text{
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: xDescarga.descomprimiendo
+                          ?'Un momento...'
+                          :(xDescarga.total>0
+                            ?Math.floor(xDescarga.recibido*100/xDescarga.total)+'%  ('+xDescarga.mb(xDescarga.recibido)+' de '+xDescarga.mb(xDescarga.total)+')'
+                            :xDescarga.mb(xDescarga.recibido)+' recibidos')
+                    font.pixelSize: app.fs*1.1
+                    color: '#ffffff'
+                }
+                // Barra: con tamaño conocido se llena; si no, un bloque va y viene
+                Rectangle{
+                    id: barraDescarga
+                    width: parent.width
+                    height: app.fs*0.9
+                    radius: height*0.5
+                    color: '#00150a'
+                    border.width: 1
+                    border.color: app.cVerde
+                    clip: true
+                    Rectangle{
+                        visible: xDescarga.total>0 && !xDescarga.descomprimiendo
+                        width: xDescarga.total>0?parent.width*Math.min(1, xDescarga.recibido/xDescarga.total):0
+                        height: parent.height
+                        radius: parent.radius
+                        color: app.cVerde
+                    }
+                    Rectangle{
+                        id: bloqueVaiven
+                        visible: xDescarga.total<=0 || xDescarga.descomprimiendo
+                        width: parent.width*0.3
+                        height: parent.height
+                        radius: parent.radius
+                        color: app.cVerde
+                        SequentialAnimation on x{
+                            running: bloqueVaiven.visible && xDescarga.visible
+                            loops: Animation.Infinite
+                            NumberAnimation{from: 0; to: barraDescarga.width*0.7; duration: 900; easing.type: Easing.InOutQuad}
+                            NumberAnimation{from: barraDescarga.width*0.7; to: 0; duration: 900; easing.type: Easing.InOutQuad}
+                        }
+                    }
+                }
+            }
+        }
+        Timer{
+            id: tProcesarDescarga
+            property string archivo: ''
+            interval: 150
+            onTriggered: unikObj.downloadFinished(true, archivo)
+        }
+    }
+
     Item {
         Unik {
             id: unikObj
@@ -649,6 +819,7 @@ Window {
             property string uUrl: ''
 
             onDownloadProgress: function(bytesReceived, bytesTotal) {
+                xDescarga.progreso(bytesReceived, bytesTotal)
                 let msg=""
                 if (bytesTotal > 0) {
                     let percent = (bytesReceived / bytesTotal) * 100;
@@ -656,7 +827,6 @@ Window {
                     pd.text='% '+percent
                     xInfoDownload.appId=unikObj.cProject
                     xInfoDownload.p=percent
-                    xInfoDownload.visible=true
                     msg="Progreso: " + percent.toFixed(2) + "% (" + bytesReceived + " / " + bytesTotal + " bytes)"
                     console.log(msg);
                     statusText.text=msg
@@ -668,6 +838,15 @@ Window {
                 }
             }
             onDownloadFinished: function(success, filePath) {
+                if(success && !xDescarga.descomprimiendo){
+                    // Mostrar "Descomprimiendo..." antes de que se trabe la pantalla
+                    xDescarga.descomprimiendo=true
+                    tProcesarDescarga.archivo=filePath
+                    tProcesarDescarga.start()
+                    return
+                }
+                xDescarga.visible=false
+                xDescarga.descomprimiendo=false
                 apps.uIdApp=unikObj.uUrl
                 xInfoDownload.appId=''
                 xInfoDownload.p=0
@@ -970,50 +1149,83 @@ Window {
             anchors.verticalCenter: parent.verticalCenter
         }
     }
-    // Botón de apagar: cierra esta instancia de Runik
-    Rectangle{
-        id: btnApagar
-        width: app.fs*2.4
-        height: width
-        radius: width*0.5
+    // Botones del lateral derecho: apagar, historial y crear ícono
+    Column{
+        id: colDerecha
+        spacing: app.fs*0.6
         z: 20
-        color: maApagar.pressed?Qt.darker(app.cVerde, 1.5):app.cVerde
         anchors.right: parent.right
         anchors.rightMargin: app.fs+areaSegura.derecha
-        anchors.verticalCenter: xCabecera.verticalCenter
-        Accessible.role: Accessible.Button
-        Accessible.name: 'Cerrar Runik'
-        Accessible.onPressAction: Qt.quit()
-        Canvas{
-            id: iconoApagar
-            anchors.fill: parent
-            anchors.margins: parent.width*0.22
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-            onPaint: {
-                let ctx=getContext('2d')
-                ctx.reset()
-                let w=width, h=height
+        anchors.top: xCabecera.top
+        anchors.topMargin: Math.max(0, (xCabecera.height-app.fs*2.4)*0.5)
+        BotonRedondo{
+            id: btnApagar
+            tip: 'Cerrar esta ventana de Runik'
+            onPulsado: Qt.quit()
+            dibujar: function(ctx, w, h){
                 let r=Math.min(w, h)*0.42
                 let cx=w*0.5, cy=h*0.55
-                ctx.strokeStyle=app.cTextoBoton
-                ctx.lineWidth=Math.max(2, w*0.13)
-                ctx.lineCap='round'
-                // Círculo abierto arriba
                 ctx.beginPath()
                 ctx.arc(cx, cy, r, -Math.PI/2+0.6, 3*Math.PI/2-0.6, false)
                 ctx.stroke()
-                // Rayita vertical
                 ctx.beginPath()
                 ctx.moveTo(cx, cy-r-ctx.lineWidth*0.3)
                 ctx.lineTo(cx, cy-r*0.15)
                 ctx.stroke()
             }
         }
-        MouseArea{
-            id: maApagar
-            anchors.fill: parent
-            onClicked: Qt.quit()
+        BotonRedondo{
+            id: btnHistorialLateral
+            tip: 'Ver el historial de apps'
+            onPulsado: getHistorial()
+            dibujar: function(ctx, w, h){
+                // Reloj con flecha que vuelve (historial)
+                let r=Math.min(w, h)*0.42
+                let cx=w*0.5, cy=h*0.5
+                ctx.beginPath()
+                ctx.arc(cx, cy, r, Math.PI*0.95, Math.PI*2.75, false)
+                ctx.stroke()
+                // Punta de la flecha
+                let ax=cx+r*Math.cos(Math.PI*0.95), ay=cy+r*Math.sin(Math.PI*0.95)
+                ctx.beginPath()
+                ctx.moveTo(ax-r*0.35, ay-r*0.05)
+                ctx.lineTo(ax, ay)
+                ctx.lineTo(ax+r*0.12, ay-r*0.38)
+                ctx.stroke()
+                // Agujas
+                ctx.beginPath()
+                ctx.moveTo(cx, cy-r*0.55)
+                ctx.lineTo(cx, cy)
+                ctx.lineTo(cx+r*0.4, cy+r*0.25)
+                ctx.stroke()
+            }
+        }
+        BotonRedondo{
+            id: btnCrearIconoLateral
+            tip: 'Crear un ícono de la app en el escritorio'
+            onPulsado: btnCrearIcono.clicked()
+            dibujar: function(ctx, w, h){
+                // Cuadrado redondeado (ícono) con un "+"
+                let m=ctx.lineWidth*0.6
+                let x=m, y=m, a=w-m*2, b=h-m*2, rr=Math.min(a, b)*0.25
+                ctx.beginPath()
+                ctx.moveTo(x+rr, y)
+                ctx.lineTo(x+a-rr, y)
+                ctx.arcTo(x+a, y, x+a, y+rr, rr)
+                ctx.lineTo(x+a, y+b-rr)
+                ctx.arcTo(x+a, y+b, x+a-rr, y+b, rr)
+                ctx.lineTo(x+rr, y+b)
+                ctx.arcTo(x, y+b, x, y+b-rr, rr)
+                ctx.lineTo(x, y+rr)
+                ctx.arcTo(x, y, x+rr, y, rr)
+                ctx.stroke()
+                ctx.beginPath()
+                ctx.moveTo(w*0.5, h*0.3)
+                ctx.lineTo(w*0.5, h*0.7)
+                ctx.moveTo(w*0.3, h*0.5)
+                ctx.lineTo(w*0.7, h*0.5)
+                ctx.stroke()
+            }
         }
     }
     // Tocar fuera del menú lo cierra
