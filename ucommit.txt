@@ -1,1 +1,1 @@
-Se optimiza y se corrigen errores. Prueba 3
+Botón Otra ventana, Settings por instancia e isRunikStart automático
