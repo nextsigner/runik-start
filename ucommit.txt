@@ -1,1 +1,1 @@
-Botón Otra ventana, Settings por instancia e isRunikStart automático
+Nueva GUI: cabecera con menú, tema oscuro verde Matrix, Acerca de y Contacto

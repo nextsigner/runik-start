@@ -28,12 +28,17 @@ Window {
     height: Qt.platform.os==='android'?480:1080
     visible: true
     title: !isRunikStart?"Runik":"Runik!"
-    color: apps.backgroundColor
+    color: app.cFondo
     property int version: 1
     property string uParams: ''
     property bool dev: false
     property int fs: width*0.035
     property var uAppsList: []
+    // Tema oscuro: fondo negro, verde Matrix y botones verdes con letras negras
+    property color cFondo: '#000000'
+    property color cVerde: '#00ff41'
+    property color cTexto: cVerde
+    property color cTextoBoton: '#000000'
     // Varias instancias de Runik (ver INSTANCIAS.md en el repo runik).
     // En una APK vieja sin el objeto "instancias" queda en 1 y sin botón.
     property bool hayInstancias: typeof instancias!=='undefined'
@@ -41,6 +46,89 @@ Window {
     // Se da cuenta sola: true si este archivo no es el Main.qml interno de la
     // APK (o sea, no se llama Main.qml y no está dentro de qrc:/)
     property bool isRunikStart: esRunikStart()
+    // Botón del tema: verde Matrix con letras negras
+    component BotonVerde: Button{
+        id: bv
+        font.pixelSize: app.fs
+        contentItem: Text{
+            text: bv.text
+            font: bv.font
+            color: app.cTextoBoton
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+        background: Rectangle{
+            implicitWidth: app.fs*4
+            implicitHeight: app.fs*2
+            radius: app.fs*0.3
+            color: bv.down?Qt.darker(app.cVerde, 1.5):(bv.hovered?Qt.lighter(app.cVerde, 1.2):app.cVerde)
+            opacity: bv.enabled?1.0:0.4
+        }
+    }
+    // Ventana de información (Acerca de, Contacto)
+    component PanelInfo: Rectangle{
+        id: pi
+        property string titulo: ''
+        property string texto: ''
+        default property alias botones: filaBotones.data
+        visible: false
+        z: 30
+        color: app.cFondo
+        border.width: 2
+        border.color: app.cVerde
+        radius: app.fs*0.5
+        width: app.width-app.fs*2
+        height: app.height-app.fs*2
+        anchors.centerIn: parent
+        MouseArea{anchors.fill: parent}
+        Text{
+            id: tituloPanel
+            text: pi.titulo
+            font.pixelSize: app.fs*2
+            font.bold: true
+            color: app.cVerde
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: app.fs
+        }
+        Flickable{
+            id: flPanel
+            anchors.top: tituloPanel.bottom
+            anchors.topMargin: app.fs
+            anchors.bottom: filaBotones.top
+            anchors.bottomMargin: app.fs
+            anchors.left: parent.left
+            anchors.leftMargin: app.fs
+            anchors.right: parent.right
+            anchors.rightMargin: app.fs
+            contentWidth: width
+            contentHeight: txtPanel.contentHeight
+            clip: true
+            Text{
+                id: txtPanel
+                width: flPanel.width
+                text: pi.texto
+                textFormat: Text.RichText
+                wrapMode: Text.WordWrap
+                font.pixelSize: app.fs*1.1
+                color: app.cTexto
+                linkColor: '#ffffff'
+                onLinkActivated: function(link){ Qt.openUrlExternally(link) }
+            }
+        }
+        Row{
+            id: filaBotones
+            spacing: app.fs*0.5
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: app.fs
+            BotonVerde{
+                text: 'Cerrar'
+                onClicked: pi.visible=false
+            }
+        }
+    }
     Settings{
         id: apps
         //fileName: unikObj.getPath(4)+'/runik.cfg'
@@ -95,26 +183,11 @@ Window {
             spacing: app.fs*0.5
             width: xApp.width*0.5
             anchors.centerIn: parent
-            Image{
-                id: iconApp
-                width: app.fs*6
-                height: width
-                //source: 'assets:/imgs/logo.png'
-                anchors.horizontalCenter: parent.horizontalCenter
-            }
-            Text{
-                id: tit
-                text: app.title+' v'+app.version
-                font.pixelSize: app.fs*3
-                color: apps.fontColor
-                anchors.horizontalCenter: parent.horizontalCenter
-            }
-            Item{width: 1; height: app.fs*3}
             Text{
                 id: labelAppId
                 text: "Ingresar nombre, url o código de la aplicación:"
                 font.pixelSize: app.fs
-                color: apps.fontColor
+                color: app.cTexto
                 anchors.left: tiAppId.left
             }
             TextInput{
@@ -123,14 +196,14 @@ Window {
                 width: xApp.width-app.fs*4
                 height: app.fs*1.2
                 font.pixelSize: app.fs
-                color: apps.fontColor
+                color: app.cTexto
                 anchors.horizontalCenter: parent.horizontalCenter
                 Rectangle{
                     width: parent.width+app.fs*0.5
                     height: parent.height+app.fs*0.5
                     color: 'transparent'
                     border.width: 1
-                    border.color: apps.fontColor
+                    border.color: app.cTexto
                     anchors.centerIn: parent
                 }
             }
@@ -139,7 +212,7 @@ Window {
                 visible: !app.isRunikStart
                 Text{
                     text: 'Auto actualizar Runik:'
-                    color: apps.fontColor
+                    color: app.cTexto
                     font.pixelSize: app.fs
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -150,7 +223,7 @@ Window {
                     Rectangle{
                         color: 'transparent'
                         border.width: 1
-                        border.color: 'white'
+                        border.color: app.cVerde
                         anchors.fill: parent
                     }
                 }
@@ -160,7 +233,7 @@ Window {
                 visible: !app.isRunikStart
                 Text{
                     text: 'Auto cargar ultima app:'
-                    color: apps.fontColor
+                    color: app.cTexto
                     font.pixelSize: app.fs
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -171,7 +244,7 @@ Window {
                     Rectangle{
                         color: 'transparent'
                         border.width: 1
-                        border.color: 'white'
+                        border.color: app.cVerde
                         anchors.fill: parent
                     }
                 }
@@ -179,7 +252,7 @@ Window {
             Row{
                 spacing: app.fs*0.5
                 anchors.horizontalCenter: parent.horizontalCenter
-                Button{
+                BotonVerde{
                     id: btnCargar
                     text: 'Cargar'
                     font.pixelSize: app.fs
@@ -226,7 +299,7 @@ Window {
                         statusText.text=msg
                     }
                 }
-                Button{
+                BotonVerde{
                     id: btnOtraVentana
                     text: 'Otra ventana'
                     font.pixelSize: app.fs
@@ -245,7 +318,7 @@ Window {
                         }
                     }
                 }
-                Button{
+                BotonVerde{
                     id: btnActualizar
                     text: "Actualizar"
                     font.pixelSize: app.fs
@@ -293,14 +366,7 @@ Window {
             Row{
                 spacing: app.fs*0.5
                 anchors.horizontalCenter: parent.horizontalCenter
-                Button{
-                    text: "Historial"
-                    font.pixelSize: app.fs
-                    onClicked: {
-                        getHistorial()
-                    }
-                }
-                Button{
+                BotonVerde{
                     text: "Eliminar Cache"
                     font.pixelSize: app.fs
                     onClicked: {
@@ -323,7 +389,7 @@ Window {
             Row{
                 spacing: app.fs*0.5
                 anchors.horizontalCenter: parent.horizontalCenter
-                Button{
+                BotonVerde{
                     text: "Crear Icono"
                     font.pixelSize: app.fs
                     onClicked: {
@@ -409,7 +475,7 @@ Window {
                         tMkIcon.v--
                     }
                 }
-                /*Button{
+                /*BotonVerde{
                     text: "Modo Desarrollador"
                     font.pixelSize: app.fs
                     onClicked: {
@@ -424,7 +490,7 @@ Window {
             Row{
                 spacing: app.fs
                 visible: app.dev
-                Button{
+                BotonVerde{
                     text: 'Ver Parámetros'
                     onClicked: {
                         let s='Lista de parámetros recibidos por Runik:\n'
@@ -437,7 +503,7 @@ Window {
                         l(s)
                     }
                 }
-                Button{
+                BotonVerde{
                     text: '3D!'
                     onClicked: {
                         abrirEscena3D()
@@ -456,17 +522,17 @@ Window {
                 Rectangle{
                     color: 'transparent'
                     border.width: 2
-                    border.color: apps.fontColor
+                    border.color: app.cTexto
                     anchors.fill: parent
                     Text{
                         text:  '%'+progressBar.value
                         font.pixelSize: app.fs*0.5
-                        color: apps.fontColor
+                        color: app.cTexto
                         anchors.centerIn: parent
                         Rectangle{
                             width: parent.contentWidth+4
                             height: parent.contentHeight
-                            color: apps.backgroundColor
+                            color: app.cFondo
                             anchors.centerIn: parent
                             z: parent.z-1
                         }
@@ -479,16 +545,16 @@ Window {
                 width: xApp.width-app.fs
                 wrapMode: Text.WordWrap
                 font.pixelSize: app.fs
-                color: apps.fontColor
+                color: app.cTexto
                 visible: !app.isRunikStart  && Qt.application.arguments.indexOf('-dev')>=0
             }
 
         }
         Rectangle{
             id: xHistorial
-            color: apps.backgroundColor
+            color: app.cFondo
             border.width: 2
-            border.color: apps.fontColor
+            border.color: app.cTexto
             //anchors.fill: parent
             width: xApp.width-app.fs
             height: xApp.height-app.fs*4
@@ -513,7 +579,7 @@ Window {
                         }
                     }
                 }
-                Button{
+                BotonVerde{
                     text: 'Cerrar'
                     anchors.right: parent.right
                     anchors.rightMargin: app.fs*0.5
@@ -529,7 +595,7 @@ Window {
                         height: app.fs*1.5//*0.65
                         color: 'transparent'
                         border.width: 1
-                        border.color: apps.fontColor
+                        border.color: app.cTexto
                         radius: app.fs*0.25
                         anchors.horizontalCenter: parent?parent.horizontalCenter:undefined
                         clip: true
@@ -544,7 +610,7 @@ Window {
                         Rectangle{
                             width: parent.height-4
                             height: parent.height-4
-                            color: apps.fontColor
+                            color: app.cTexto
                             anchors.right: parent.right
                             anchors.rightMargin: 2
                             anchors.verticalCenter: parent.verticalCenter
@@ -557,7 +623,7 @@ Window {
                             Text{
                                 text: "X"
                                 font.pixelSize: parent.width
-                                color: apps.backgroundColor
+                                color: app.cFondo
                                 anchors.centerIn: parent
                             }
                         }
@@ -565,7 +631,7 @@ Window {
                             id: txtDato
                             text: dato
                             font.pixelSize: app.fs
-                            color: apps.fontColor
+                            color: app.cTexto
                             opacity: !tSetFS.running?1.0:0.0
                             anchors.centerIn: parent
                             Timer{
@@ -583,7 +649,7 @@ Window {
     }
 
     Rectangle{
-        color: apps.backgroundColor
+        color: app.cFondo
         anchors.fill: xApp
         visible: tMkIcon.running
         Column{
@@ -592,13 +658,13 @@ Window {
             Text{
                 text: 'Creando ícono en'
                 font.pixelSize: app.fs*1.5
-                color: apps.fontColor
+                color: app.cTexto
                 anchors.horizontalCenter: parent.horizontalCenter
             }
             Text{
                 text: ''+tMkIcon.v
                 font.pixelSize: app.fs*4
-                color: apps.fontColor
+                color: app.cTexto
                 anchors.horizontalCenter: parent.horizontalCenter
             }
         }
@@ -606,7 +672,7 @@ Window {
     }
     Rectangle{
         id: xInfoDownload
-        color: apps.backgroundColor
+        color: app.cFondo
         anchors.fill: xApp
         visible: false
         property int p: 0
@@ -617,14 +683,14 @@ Window {
             Text{
                 text: 'Descargando '+unikObj.cProject//xInfoDownload.appId
                 font.pixelSize: app.fs*1.5
-                color: apps.fontColor
+                color: app.cTexto
                 anchors.horizontalCenter: parent.horizontalCenter
             }
             Text{
                 id: pd
                 text: '%'+progressBar.value//xInfoDownload.p
                 font.pixelSize: app.fs*4
-                color: apps.fontColor
+                color: app.cTexto
                 anchors.horizontalCenter: parent.horizontalCenter
             }
         }
@@ -725,7 +791,7 @@ Window {
     }
     Rectangle{
         id: xLog
-        color: apps.backgroundColor
+        color: app.cFondo
         //anchors.fill: parent
         width: parent.width-app.fs*4
         height: parent.height-app.fs*6
@@ -745,7 +811,7 @@ Window {
             Text{
                 id: log
                 width: xLog.width-app.fs
-                color: apps.fontColor
+                color: app.cTexto
                 wrapMode: Text.WordWrap
                 font.pixelSize: app.fs*1.5
                 onTextChanged: {
@@ -758,7 +824,7 @@ Window {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.bottomMargin: app.fs*4
-            Button{
+            BotonVerde{
                 text: 'Cerrar'
                 onClicked: xLog.visible=false
             }
@@ -889,9 +955,150 @@ Window {
         onTriggered: getAppsList()
     }*/
 
+    // Cabecera: menú (3 rayitas), logo y nombre arriba a la izquierda
+    Row{
+        id: xCabecera
+        spacing: app.fs*0.6
+        z: 20
+        anchors.left: parent.left
+        anchors.leftMargin: app.fs
+        anchors.top: parent.top
+        anchors.topMargin: app.fs
+        Item{
+            id: btnMenu
+            width: app.fs*2.4
+            height: width
+            anchors.verticalCenter: parent.verticalCenter
+            Accessible.role: Accessible.Button
+            Accessible.name: 'Menú'
+            Accessible.onPressAction: xMenu.visible=!xMenu.visible
+            Column{
+                spacing: btnMenu.height*0.16
+                anchors.centerIn: parent
+                Repeater{
+                    model: 3
+                    Rectangle{
+                        width: btnMenu.width*0.8
+                        height: btnMenu.height*0.12
+                        radius: height*0.5
+                        color: app.cVerde
+                    }
+                }
+            }
+            MouseArea{
+                anchors.fill: parent
+                onClicked: xMenu.visible=!xMenu.visible
+            }
+        }
+        Image{
+            id: iconApp
+            width: app.fs*3
+            height: width
+            fillMode: Image.PreserveAspectFit
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Text{
+            id: tit
+            text: 'Runik v'+app.version
+            font.pixelSize: app.fs*2
+            color: app.cTexto
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+    // Tocar fuera del menú lo cierra
+    MouseArea{
+        anchors.fill: parent
+        z: 19
+        visible: xMenu.visible
+        onClicked: xMenu.visible=false
+    }
+    Rectangle{
+        id: xMenu
+        visible: false
+        z: 21
+        color: app.cFondo
+        border.width: 2
+        border.color: app.cVerde
+        radius: app.fs*0.3
+        width: colMenu.width+app.fs*2
+        height: colMenu.height+app.fs*2
+        anchors.left: xCabecera.left
+        anchors.top: xCabecera.bottom
+        anchors.topMargin: app.fs*0.5
+        Column{
+            id: colMenu
+            spacing: app.fs*0.5
+            anchors.centerIn: parent
+            Repeater{
+                model: ['Historial', 'Acerca de', 'Contacto']
+                BotonVerde{
+                    text: modelData
+                    width: app.fs*10
+                    onClicked: {
+                        xMenu.visible=false
+                        if(index===0)getHistorial()
+                        if(index===1)xAcercaDe.visible=true
+                        if(index===2)xContacto.visible=true
+                    }
+                }
+            }
+        }
+    }
+    PanelInfo{
+        id: xAcercaDe
+        titulo: 'Acerca de Runik'
+        texto: '<b>Runik</b> v'+app.version+'<br><br>'
+               +'Runik fue creado con <b>Qt 6.11.0 Open Source</b> del Qt Project.<br><br>'
+               +'<b>Licencias</b><br>'
+               +'Qt es Copyright (C) The Qt Company Ltd. y otros colaboradores. '
+               +'Runik usa Qt bajo la licencia GNU LGPL versión 3: '
+               +'<a href="https://www.gnu.org/licenses/lgpl-3.0.html">gnu.org/licenses/lgpl-3.0.html</a>. '
+               +'Las bibliotecas de Qt se pueden reemplazar por otras versiones compatibles. '
+               +'El código fuente de Qt está disponible en '
+               +'<a href="https://download.qt.io">download.qt.io</a> y '
+               +'<a href="https://code.qt.io">code.qt.io</a>, y el de Runik en su repositorio.<br><br>'
+               +'Qt Quick 3D se usa bajo la licencia GNU GPL versión 3. '
+               +'QuaZip se usa bajo la licencia GNU LGPL versión 2.1. '
+               +'Swiss Ephemeris es Copyright (C) Astrodienst AG y se usa bajo la licencia GNU AGPL '
+               +'(o la Swiss Ephemeris Professional License).<br><br>'
+               +'Runik no está afiliado a The Qt Company ni al Qt Project. '
+               +'Qt es una marca registrada de The Qt Company Ltd.<br><br>'
+               +'<b>Repositorio</b><br>'
+               +'<a href="https://github.com/nextsigner/runik">github.com/nextsigner/runik</a><br><br>'
+               +'<b>Donaciones</b><br>'
+               +'PayPal: <a href="https://www.paypal.me/lucentrica">PayPal.me/lucentrica</a><br>'
+               +'MercadoPago (alias): Astrologo.mp'
+    }
+    PanelInfo{
+        id: xContacto
+        titulo: 'Contacto'
+        texto: 'WhatsApp: <a href="https://wa.me/5491138024370">+54 9 11 3802-4370</a><br><br>'
+               +'Email: <a href="mailto:nextsigner@gmail.com">nextsigner@gmail.com</a>'
+        BotonVerde{
+            text: 'WhatsApp'
+            onClicked: Qt.openUrlExternally('https://wa.me/5491138024370')
+        }
+        BotonVerde{
+            text: 'Email'
+            onClicked: Qt.openUrlExternally('mailto:nextsigner@gmail.com')
+        }
+    }
+
     Shortcut{
         sequence: 'Esc'
         onActivated: {
+            if(xMenu.visible){
+                xMenu.visible=false
+                return
+            }
+            if(xAcercaDe.visible){
+                xAcercaDe.visible=false
+                return
+            }
+            if(xContacto.visible){
+                xContacto.visible=false
+                return
+            }
             if(xLog.visible){
                 xLog.visible=false
                 return
@@ -1086,6 +1293,7 @@ Window {
         let fp=unikObj.getPath(4)+'/historial.txt'
         let fd=unikObj.getFile(fp)
         if(fd==='error'){
+            l('El historial está vacío.')
             return
         }
         lm.clear()
@@ -1098,6 +1306,8 @@ Window {
         }
         if(cant>0){
             xHistorial.visible=true
+        }else{
+            l('El historial está vacío.')
         }
 
     }
