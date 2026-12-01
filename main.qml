@@ -241,10 +241,15 @@ Window {
         property string uIdApp: ''
         property bool autoUpdateRunikGUI: true
         property bool autoLoad: true
-        // Términos y condiciones: false hasta que el usuario los acepta
-        property bool terminosAceptados: false
         // Ajustes: tamaño del texto de la GUI (1.0 = normal)
         property real escalaTexto: 1.0
+    }
+    // Términos y condiciones: se aceptan una sola vez para todas las
+    // ventanas de Runik (sin category, a diferencia de "apps")
+    Settings{
+        id: legal
+        // false hasta que el usuario los acepta
+        property bool terminosAceptados: false
         property string fechaTerminos: ''
     }
     Connections{
@@ -984,7 +989,7 @@ Window {
         repeat: true
         interval: 1000
         onTriggered: {
-            if(!apps.terminosAceptados)return
+            if(!legal.terminosAceptados)return
             let param = unikObj.getRunikLaunchParameter();
             if (param !== "" && param !== app.uParams) {
                 procParams(param)
@@ -1003,8 +1008,12 @@ Window {
     }*/
     Component.onCompleted: {
         let logoRunikStart=unikObj.getPath(3)+'/runik/runik-start-main/logo.png'
-        if(app.isRunikStart && unikObj.fileExist(logoRunikStart))iconApp.source='file://'+logoRunikStart
-        if(!apps.terminosAceptados){
+        if(app.isRunikStart && unikObj.fileExist(logoRunikStart)){
+            iconApp.source='file://'+logoRunikStart
+        }else if(!app.isRunikStart){
+            iconApp.source='qrc:/logo.png'
+        }
+        if(!legal.terminosAceptados){
             // Primera vez: no se usa Runik hasta aceptar los términos
             xTerminos.modoAceptar=true
             xTerminos.visible=true
@@ -1856,7 +1865,7 @@ Window {
                 color: '#ffffff'
                 text: xTerminos.modoAceptar
                       ?'Para usar Runik tenés que leer y aceptar estos términos.'
-                      :'✓ Ya aceptaste estos términos y condiciones'+(apps.fechaTerminos!==''?' el '+apps.fechaTerminos:'')+'.'
+                      :'✓ Ya aceptaste estos términos y condiciones'+(legal.fechaTerminos!==''?' el '+legal.fechaTerminos:'')+'.'
             }
             Row{
                 spacing: app.fs
@@ -1870,8 +1879,8 @@ Window {
                     text: 'Acepto'
                     visible: xTerminos.modoAceptar
                     onClicked: {
-                        apps.terminosAceptados=true
-                        apps.fechaTerminos=Qt.formatDateTime(new Date(), 'dd/MM/yyyy hh:mm')
+                        legal.terminosAceptados=true
+                        legal.fechaTerminos=Qt.formatDateTime(new Date(), 'dd/MM/yyyy hh:mm')
                         xTerminos.modoAceptar=false
                         xTerminos.visible=false
                         iniciar()
