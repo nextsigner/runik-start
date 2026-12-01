@@ -36,7 +36,7 @@ Window {
     // ejemplo el celular en la TV con Roku/Smart Connect) se achica a la mitad.
     property real escalaApaisado: 0.5
     property bool apaisado: width>height
-    property int fs: apaisado?width*0.035*escalaApaisado:width*0.035
+    property int fs: (apaisado?width*0.035*escalaApaisado:width*0.035)*apps.escalaTexto
     property var uAppsList: []
     // Texto de los términos y condiciones
     property string textoTerminos: '<b>TÉRMINOS Y CONDICIONES DE USO DE RUNIK</b><br>'
@@ -109,7 +109,7 @@ Window {
         property string tip: ''
         property var dibujar: function(ctx, w, h){}
         signal pulsado()
-        width: app.fs*2.4
+        width: app.fs*3.4
         height: width
         radius: width*0.5
         color: maBr.pressed?Qt.darker(app.cVerde, 1.5):(maBr.containsMouse?Qt.lighter(app.cVerde, 1.2):app.cVerde)
@@ -243,6 +243,8 @@ Window {
         property bool autoLoad: true
         // Términos y condiciones: false hasta que el usuario los acepta
         property bool terminosAceptados: false
+        // Ajustes: tamaño del texto de la GUI (1.0 = normal)
+        property real escalaTexto: 1.0
         property string fechaTerminos: ''
     }
     Connections{
@@ -474,7 +476,9 @@ Window {
                 spacing: app.fs*0.5
                 anchors.horizontalCenter: parent.horizontalCenter
                 BotonVerde{
+                    id: btnEliminarCache
                     text: "Eliminar Cache"
+                    visible: false
                     font.pixelSize: app.fs
                     onClicked: {
                         let folder='???'
@@ -915,6 +919,7 @@ Window {
     }
     Rectangle{
         id: xLog
+        z: 50
         color: app.cFondo
         //anchors.fill: parent
         width: parent.width-app.fs*4
@@ -1157,7 +1162,7 @@ Window {
         anchors.right: parent.right
         anchors.rightMargin: app.fs+areaSegura.derecha
         anchors.top: xCabecera.top
-        anchors.topMargin: Math.max(0, (xCabecera.height-app.fs*2.4)*0.5)
+        anchors.topMargin: Math.max(0, (xCabecera.height-app.fs*3.4)*0.5)
         BotonRedondo{
             id: btnApagar
             tip: 'Cerrar esta ventana de Runik'
@@ -1253,22 +1258,187 @@ Window {
             spacing: app.fs*0.5
             anchors.centerIn: parent
             Repeater{
-                model: ['Historial', 'Acerca de', 'Contacto', 'Términos y condiciones']
+                model: ['Historial', 'Ajustes', 'Acerca de', 'Contacto', 'Términos y condiciones']
                 BotonVerde{
                     text: modelData
                     width: app.fs*13
                     onClicked: {
                         xMenu.visible=false
-                        if(index===0)getHistorial()
-                        if(index===1)xAcercaDe.visible=true
-                        if(index===2)xContacto.visible=true
-                        if(index===3){
+                        if(modelData==='Historial')getHistorial()
+                        if(modelData==='Ajustes')xAjustes.visible=true
+                        if(modelData==='Acerca de')xAcercaDe.visible=true
+                        if(modelData==='Contacto')xContacto.visible=true
+                        if(modelData==='Términos y condiciones'){
                             xTerminos.modoAceptar=false
                             xTerminos.visible=true
                         }
                     }
                 }
             }
+        }
+    }
+    // Ajustes
+    Rectangle{
+        id: xAjustes
+        visible: false
+        z: 30
+        color: app.cFondo
+        border.width: 2
+        border.color: app.cVerde
+        radius: app.fs*0.5
+        anchors.fill: parent
+        anchors.topMargin: app.fs+areaSegura.arriba
+        anchors.bottomMargin: app.fs+areaSegura.abajo
+        anchors.leftMargin: app.fs+areaSegura.izquierda
+        anchors.rightMargin: app.fs+areaSegura.derecha
+        MouseArea{anchors.fill: parent}
+        Text{
+            id: tituloAjustes
+            text: 'Ajustes'
+            font.pixelSize: app.fs*2
+            font.bold: true
+            color: app.cVerde
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: app.fs
+        }
+        Flickable{
+            id: flAjustes
+            anchors.top: tituloAjustes.bottom
+            anchors.topMargin: app.fs
+            anchors.bottom: btnCerrarAjustes.top
+            anchors.bottomMargin: app.fs
+            anchors.left: parent.left
+            anchors.leftMargin: app.fs
+            anchors.right: parent.right
+            anchors.rightMargin: app.fs
+            contentWidth: width
+            contentHeight: colAjustes.height
+            clip: true
+            Column{
+                id: colAjustes
+                width: flAjustes.width
+                spacing: app.fs*1.2
+                // --- Tamaño de texto
+                Rectangle{
+                    width: parent.width
+                    height: colTexto.height+app.fs*1.6
+                    radius: app.fs*0.4
+                    color: '#00150a'
+                    border.width: 1
+                    border.color: Qt.rgba(0, 1, 0.25, 0.45)
+                    Column{
+                        id: colTexto
+                        width: parent.width-app.fs*1.6
+                        spacing: app.fs*0.6
+                        anchors.centerIn: parent
+                        Text{
+                            text: 'Tamaño de texto de la GUI'
+                            font.pixelSize: app.fs*1.2
+                            font.bold: true
+                            color: app.cVerde
+                        }
+                        Text{
+                            text: Math.round(apps.escalaTexto*100)+'%'
+                            font.pixelSize: app.fs
+                            color: '#ffffff'
+                        }
+                        Slider{
+                            id: sliderTexto
+                            width: parent.width
+                            from: 0.6
+                            to: 1.6
+                            stepSize: 0.05
+                            snapMode: Slider.SnapAlways
+                            value: apps.escalaTexto
+                            // Se aplica al soltar, para que la pantalla no salte mientras se arrastra
+                            onPressedChanged: if(!pressed)apps.escalaTexto=value
+                            // Teclado o TalkBack: se aplica enseguida
+                            onMoved: if(!pressed)apps.escalaTexto=value
+                            Accessible.name: 'Tamaño de texto'
+                            background: Rectangle{
+                                x: sliderTexto.leftPadding
+                                y: sliderTexto.topPadding+sliderTexto.availableHeight*0.5-height*0.5
+                                width: sliderTexto.availableWidth
+                                height: app.fs*0.35
+                                radius: height*0.5
+                                color: '#003d12'
+                                Rectangle{
+                                    width: sliderTexto.visualPosition*parent.width
+                                    height: parent.height
+                                    radius: parent.radius
+                                    color: app.cVerde
+                                }
+                            }
+                            handle: Rectangle{
+                                x: sliderTexto.leftPadding+sliderTexto.visualPosition*(sliderTexto.availableWidth-width)
+                                y: sliderTexto.topPadding+sliderTexto.availableHeight*0.5-height*0.5
+                                width: app.fs*1.4
+                                height: width
+                                radius: width*0.5
+                                color: sliderTexto.pressed?Qt.darker(app.cVerde, 1.3):app.cVerde
+                            }
+                        }
+                        Text{
+                            width: parent.width
+                            text: 'Vista previa: '+Math.round(sliderTexto.value*100)+'%'
+                            font.pixelSize: (app.fs/apps.escalaTexto)*sliderTexto.value
+                            color: app.cTexto
+                            elide: Text.ElideRight
+                        }
+                        BotonVerde{
+                            text: 'Restablecer (100%)'
+                            onClicked: {
+                                apps.escalaTexto=1.0
+                                sliderTexto.value=1.0
+                            }
+                        }
+                    }
+                }
+                // --- Caché de apps
+                Rectangle{
+                    width: parent.width
+                    height: colCache.height+app.fs*1.6
+                    radius: app.fs*0.4
+                    color: '#00150a'
+                    border.width: 1
+                    border.color: Qt.rgba(0, 1, 0.25, 0.45)
+                    Column{
+                        id: colCache
+                        width: parent.width-app.fs*1.6
+                        spacing: app.fs*0.6
+                        anchors.centerIn: parent
+                        Text{
+                            text: 'Caché de la app'
+                            font.pixelSize: app.fs*1.2
+                            font.bold: true
+                            color: app.cVerde
+                        }
+                        Text{
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            text: tiAppId.text.indexOf('https')===0
+                                  ?'Borra la carpeta descargada de '+tiAppId.text+'. La próxima vez se descarga de nuevo.'
+                                  :'Escribí la url de GitHub de una app en la pantalla principal para poder borrar su caché.'
+                            font.pixelSize: app.fs
+                            color: '#ffffff'
+                        }
+                        BotonVerde{
+                            text: 'Eliminar caché'
+                            enabled: tiAppId.text.indexOf('https')===0
+                            onClicked: btnEliminarCache.clicked()
+                        }
+                    }
+                }
+            }
+        }
+        BotonVerde{
+            id: btnCerrarAjustes
+            text: 'Cerrar'
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: app.fs
+            onClicked: xAjustes.visible=false
         }
     }
     // Historial: tarjetas con el nombre de la app y su dirección
@@ -1577,6 +1747,10 @@ Window {
             }
             if(xMenu.visible){
                 xMenu.visible=false
+                return
+            }
+            if(xAjustes.visible){
+                xAjustes.visible=false
                 return
             }
             if(xAcercaDe.visible){

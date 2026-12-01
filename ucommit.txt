@@ -1,1 +1,1 @@
-Botones redondos de historial y crear ícono con carteles, y ventana de progreso de descarga
+Ajustes: tamaño de texto y eliminar caché; botones laterales más grandes
