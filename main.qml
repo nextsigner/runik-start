@@ -293,39 +293,45 @@ Window {
             Text{
                 id: labelAppId
                 text: "Ingresar nombre, url o código de la aplicación:"
-                font.pixelSize: app.fs
+                font.pixelSize: app.fs*0.8
                 color: app.cTexto
-                anchors.left: tiAppId.left
+                anchors.left: xMarcoUrl.left
             }
-            TextInput{
-                id: tiAppId
-                text: apps.uIdApp//'https://github.com/nextsigner/semitimes-m1'
-                width: xApp.width-app.fs*4
-                // Las url largas pasan a la línea siguiente y el marco crece
-                wrapMode: TextInput.WrapAnywhere
-                height: Math.max(app.fs*1.2, contentHeight)
-                clip: true
-                font.pixelSize: app.fs
-                color: app.cTexto
-                selectionColor: app.cVerde
-                selectedTextColor: app.cTextoBoton
-                inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+            // Marco del campo de texto: ancho de la ventana menos 2 caracteres
+            Rectangle{
+                id: xMarcoUrl
+                width: app.width-app.fs*2
+                height: tiAppId.height+app.fs*0.8
+                radius: app.fs*0.25
+                color: '#00150a'
+                border.width: Math.max(1, app.fs*0.08)
+                border.color: tiAppId.activeFocus?'#ffffff':app.cVerde
                 anchors.horizontalCenter: parent.horizontalCenter
-                Accessible.name: 'Url o código de la aplicación'
-                // Enter / Return (o "Listo" del teclado de Android): ¿Cargar o Actualizar?
-                onAccepted: {
-                    if(tiAppId.text.trim()==='')return
-                    Qt.inputMethod.hide()
-                    xCargarActualizar.abrir()
+                MouseArea{
+                    anchors.fill: parent
+                    onClicked: tiAppId.forceActiveFocus()
                 }
-                Rectangle{
-                    width: parent.width+app.fs*0.6
-                    height: parent.height+app.fs*0.6
-                    radius: app.fs*0.25
-                    color: 'transparent'
-                    border.width: 1
-                    border.color: app.cTexto
+                TextInput{
+                    id: tiAppId
+                    text: apps.uIdApp//'https://github.com/nextsigner/semitimes-m1'
+                    width: xMarcoUrl.width-app.fs*0.8
+                    // Las url largas pasan a la línea siguiente y el marco crece
+                    wrapMode: TextInput.WrapAnywhere
+                    height: Math.max(app.fs*1.2, contentHeight)
+                    clip: true
+                    font.pixelSize: app.fs
+                    color: app.cTexto
+                    selectionColor: app.cVerde
+                    selectedTextColor: app.cTextoBoton
+                    inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                     anchors.centerIn: parent
+                    Accessible.name: 'Url o código de la aplicación'
+                    // Enter / Return (o "Listo" del teclado de Android): ¿Cargar o Actualizar?
+                    onAccepted: {
+                        if(tiAppId.text.trim()==='')return
+                        Qt.inputMethod.hide()
+                        xCargarActualizar.abrir()
+                    }
                 }
             }
             Row{

@@ -1,1 +1,1 @@
-Campo de url con varias líneas y pregunta ¿Cargar o Actualizar? al presionar Enter
+Campo de url con marco visible, ancho de la ventana menos 2 caracteres y etiqueta 20% más chica
