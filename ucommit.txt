@@ -1,1 +1,1 @@
-Menú ¿Cómo se usa?, título Runik/Runik! sin versión, botones laterales 20% más chicos
+Campo de url con varias líneas y pregunta ¿Cargar o Actualizar? al presionar Enter

@@ -301,13 +301,27 @@ Window {
                 id: tiAppId
                 text: apps.uIdApp//'https://github.com/nextsigner/semitimes-m1'
                 width: xApp.width-app.fs*4
-                height: app.fs*1.2
+                // Las url largas pasan a la línea siguiente y el marco crece
+                wrapMode: TextInput.WrapAnywhere
+                height: Math.max(app.fs*1.2, contentHeight)
+                clip: true
                 font.pixelSize: app.fs
                 color: app.cTexto
+                selectionColor: app.cVerde
+                selectedTextColor: app.cTextoBoton
+                inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                 anchors.horizontalCenter: parent.horizontalCenter
+                Accessible.name: 'Url o código de la aplicación'
+                // Enter / Return (o "Listo" del teclado de Android): ¿Cargar o Actualizar?
+                onAccepted: {
+                    if(tiAppId.text.trim()==='')return
+                    Qt.inputMethod.hide()
+                    xCargarActualizar.abrir()
+                }
                 Rectangle{
-                    width: parent.width+app.fs*0.5
-                    height: parent.height+app.fs*0.5
+                    width: parent.width+app.fs*0.6
+                    height: parent.height+app.fs*0.6
+                    radius: app.fs*0.25
                     color: 'transparent'
                     border.width: 1
                     border.color: app.cTexto
@@ -1279,6 +1293,106 @@ Window {
             }
         }
     }
+    // Pregunta al presionar Enter en el campo de texto: ¿Cargar o Actualizar?
+    // Se elige tocando, con el mouse o con las flechas izquierda/derecha + Enter.
+    Rectangle{
+        id: xCargarActualizar
+        property int opcion: 1   // 0 = Cargar, 1 = Actualizar
+        visible: false
+        z: 44
+        anchors.fill: parent
+        color: Qt.rgba(0, 0, 0, 0.8)
+        focus: visible
+        function abrir(){
+            opcion=1
+            visible=true
+            forceActiveFocus()
+        }
+        function cerrar(){
+            visible=false
+            tiAppId.forceActiveFocus()
+        }
+        function elegir(n){
+            visible=false
+            if(n===0){
+                btnCargar.clicked()
+            }else{
+                btnActualizar.run()
+            }
+        }
+        Keys.onLeftPressed: opcion=0
+        Keys.onRightPressed: opcion=1
+        Keys.onReturnPressed: elegir(opcion)
+        Keys.onEnterPressed: elegir(opcion)
+        MouseArea{
+            anchors.fill: parent
+            onClicked: xCargarActualizar.cerrar()
+        }
+        Rectangle{
+            width: colPregunta.width+app.fs*3
+            height: colPregunta.height+app.fs*2.4
+            radius: app.fs*0.5
+            color: app.cFondo
+            border.width: 2
+            border.color: app.cVerde
+            anchors.centerIn: parent
+            MouseArea{anchors.fill: parent}
+            Column{
+                id: colPregunta
+                spacing: app.fs
+                anchors.centerIn: parent
+                Text{
+                    text: '¿Cargar o Actualizar?'
+                    font.pixelSize: app.fs*1.5
+                    font.bold: true
+                    color: app.cVerde
+                    anchors.horizontalCenter: parent.horizontalCenter
+                }
+                Text{
+                    width: Math.min(implicitWidth, app.width-app.fs*6)
+                    text: tiAppId.text
+                    elide: Text.ElideMiddle
+                    font.pixelSize: app.fs*0.9
+                    color: '#ffffff'
+                    anchors.horizontalCenter: parent.horizontalCenter
+                }
+                Row{
+                    spacing: app.fs
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    Repeater{
+                        model: ['Cargar', 'Actualizar']
+                        // Marco blanco alrededor de la opción elegida
+                        Rectangle{
+                            width: bOpcion.width+app.fs*0.5
+                            height: bOpcion.height+app.fs*0.5
+                            radius: app.fs*0.45
+                            color: 'transparent'
+                            border.width: xCargarActualizar.opcion===index?Math.max(2, app.fs*0.15):0
+                            border.color: '#ffffff'
+                            BotonVerde{
+                                id: bOpcion
+                                text: modelData
+                                width: app.fs*7
+                                anchors.centerIn: parent
+                                onHoveredChanged: if(hovered)xCargarActualizar.opcion=index
+                                onClicked: xCargarActualizar.elegir(index)
+                            }
+                        }
+                    }
+                }
+                Text{
+                    text: 'Cargar: abre la copia descargada.  Actualizar: la baja de nuevo de GitHub.'
+                    width: Math.min(implicitWidth, app.width-app.fs*6)
+                    wrapMode: Text.WordWrap
+                    horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: app.fs*0.75
+                    color: app.cVerde
+                    opacity: 0.7
+                    anchors.horizontalCenter: parent.horizontalCenter
+                }
+            }
+        }
+    }
     // Ajustes
     Rectangle{
         id: xAjustes
@@ -1769,6 +1883,10 @@ Window {
     Shortcut{
         sequence: 'Esc'
         onActivated: {
+            if(xCargarActualizar.visible){
+                xCargarActualizar.cerrar()
+                return
+            }
             if(xTerminos.visible){
                 // Sin aceptar los términos, atrás cierra Runik
                 if(xTerminos.modoAceptar)Qt.quit()
