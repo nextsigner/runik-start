@@ -109,7 +109,7 @@ Window {
         property string tip: ''
         property var dibujar: function(ctx, w, h){}
         signal pulsado()
-        width: app.fs*3.4
+        width: app.fs*2.72
         height: width
         radius: width*0.5
         color: maBr.pressed?Qt.darker(app.cVerde, 1.5):(maBr.containsMouse?Qt.lighter(app.cVerde, 1.2):app.cVerde)
@@ -1148,7 +1148,8 @@ Window {
         }
         Text{
             id: tit
-            text: 'Runik v'+app.version
+            // "Runik" en el Main.qml de la APK, "Runik!" en runik-start
+            text: app.title
             font.pixelSize: app.fs*2
             color: app.cTexto
             anchors.verticalCenter: parent.verticalCenter
@@ -1162,7 +1163,7 @@ Window {
         anchors.right: parent.right
         anchors.rightMargin: app.fs+areaSegura.derecha
         anchors.top: xCabecera.top
-        anchors.topMargin: Math.max(0, (xCabecera.height-app.fs*3.4)*0.5)
+        anchors.topMargin: Math.max(0, (xCabecera.height-app.fs*2.72)*0.5)
         BotonRedondo{
             id: btnApagar
             tip: 'Cerrar esta ventana de Runik'
@@ -1258,7 +1259,7 @@ Window {
             spacing: app.fs*0.5
             anchors.centerIn: parent
             Repeater{
-                model: ['Historial', 'Ajustes', 'Acerca de', 'Contacto', 'Términos y condiciones']
+                model: ['Historial', 'Ajustes', '¿Cómo se usa?', 'Acerca de', 'Contacto', 'Términos y condiciones']
                 BotonVerde{
                     text: modelData
                     width: app.fs*13
@@ -1266,6 +1267,7 @@ Window {
                         xMenu.visible=false
                         if(modelData==='Historial')getHistorial()
                         if(modelData==='Ajustes')xAjustes.visible=true
+                        if(modelData==='¿Cómo se usa?')xComoSeUsa.visible=true
                         if(modelData==='Acerca de')xAcercaDe.visible=true
                         if(modelData==='Contacto')xContacto.visible=true
                         if(modelData==='Términos y condiciones'){
@@ -1626,6 +1628,34 @@ Window {
                +'MercadoPago (alias): Astrologo.mp'
     }
     PanelInfo{
+        id: xComoSeUsa
+        titulo: '¿Cómo se usa?'
+        texto: 'Runik descarga y abre aplicaciones hechas en QML que están publicadas en GitHub.<br><br>'
+               +'<b>1. Elegir una app</b><br>'
+               +'En el campo de texto de la pantalla principal escribí la dirección de un repositorio de GitHub, '
+               +'por ejemplo <i>https://github.com/nextsigner/zoolar</i>, o el código de una app de la lista de Runik.<br><br>'
+               +'<b>2. Abrirla</b><br>'
+               +'• <b>Actualizar</b>: descarga la última versión desde GitHub y la abre. Mientras descarga se ve una ventana con el progreso.<br>'
+               +'• <b>Cargar</b>: abre la copia que ya está descargada en el teléfono, sin usar internet.<br>'
+               +'• <b>Otra ventana</b>: abre la app en otra ventana de Runik, para tener hasta 3 apps a la vez. '
+               +'Si el teléfono no las pone una al lado de la otra, usá el botón de apps recientes de Android para dividir la pantalla.<br><br>'
+               +'<b>3. Botones de la derecha</b><br>'
+               +'• <b>Apagar</b>: cierra esta ventana de Runik. Las otras ventanas siguen abiertas.<br>'
+               +'• <b>Historial</b> (el reloj): muestra las apps que usaste. Tocá una para elegirla, o la ✕ para borrarla de la lista.<br>'
+               +'• <b>Crear ícono</b> (el cuadrado con +): pone un ícono de la app elegida en la pantalla de inicio, para abrirla directo.<br><br>'
+               +'<b>4. Menú</b> (las 3 rayitas)<br>'
+               +'• <b>Ajustes</b>: cambiar el tamaño del texto y borrar la copia descargada (caché) de una app.<br>'
+               +'• <b>Acerca de</b>, <b>Contacto</b> y <b>Términos y condiciones</b>.<br><br>'
+               +'<b>5. En la TV</b><br>'
+               +'Con el celular espejado en la TV (por ejemplo con Roku y Smart Connect), acostá el teléfono: '
+               +'Runik achica los componentes para que entren bien en la pantalla grande.<br><br>'
+               +'<b>6. Para programadores</b><br>'
+               +'La app tiene que tener un archivo <i>main.qml</i> en la raíz de la rama <i>main</i> del repositorio. '
+               +'Si usa módulos propios, van en una carpeta <i>modules</i>. '
+               +'Desde el QML están disponibles los objetos <i>unik</i>, <i>instancias</i>, <i>ventana</i>, <i>accesibilidad</i> y el tipo <i>Swe</i> (Swiss Ephemeris). '
+               +'Más información en <a href="https://github.com/nextsigner/runik">github.com/nextsigner/runik</a>.'
+    }
+    PanelInfo{
         id: xContacto
         titulo: 'Contacto'
         texto: 'WhatsApp: <a href="https://wa.me/5491138024370">+54 9 11 3802-4370</a><br><br>'
@@ -1751,6 +1781,10 @@ Window {
             }
             if(xAjustes.visible){
                 xAjustes.visible=false
+                return
+            }
+            if(xComoSeUsa.visible){
+                xComoSeUsa.visible=false
                 return
             }
             if(xAcercaDe.visible){
