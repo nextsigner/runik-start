@@ -78,9 +78,11 @@ Window {
         border.width: 2
         border.color: app.cVerde
         radius: app.fs*0.5
-        width: app.width-app.fs*2
-        height: app.height-app.fs*2
-        anchors.centerIn: parent
+        anchors.fill: parent
+        anchors.topMargin: app.fs+areaSegura.arriba
+        anchors.bottomMargin: app.fs+areaSegura.abajo
+        anchors.leftMargin: app.fs+areaSegura.izquierda
+        anchors.rightMargin: app.fs+areaSegura.derecha
         MouseArea{anchors.fill: parent}
         Text{
             id: tituloPanel
@@ -550,102 +552,6 @@ Window {
             }
 
         }
-        Rectangle{
-            id: xHistorial
-            color: app.cFondo
-            border.width: 2
-            border.color: app.cTexto
-            //anchors.fill: parent
-            width: xApp.width-app.fs
-            height: xApp.height-app.fs*4
-            anchors.centerIn: parent
-            visible: false
-            ListView{
-                id: lv
-                spacing: app.fs
-                width: parent.width
-                height: parent.height//*0.9
-                //anchors.centerIn: parent
-                model: lm
-                delegate: compLv
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                anchors.topMargin: app.fs
-                ListModel{
-                    id: lm
-                    function addItem(d){
-                        return{
-                            dato: d
-                        }
-                    }
-                }
-                BotonVerde{
-                    text: 'Cerrar'
-                    anchors.right: parent.right
-                    anchors.rightMargin: app.fs*0.5
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: app.fs
-                    onClicked: xHistorial.visible=false
-                }
-                Component{
-                    id: compLv
-                    Rectangle{
-                        id: xItemLv
-                        width: lv.width-app.fs
-                        height: app.fs*1.5//*0.65
-                        color: 'transparent'
-                        border.width: 1
-                        border.color: app.cTexto
-                        radius: app.fs*0.25
-                        anchors.horizontalCenter: parent?parent.horizontalCenter:undefined
-                        clip: true
-                        MouseArea{
-                            anchors.fill: parent
-                            onClicked: {
-                                tiAppId.text=dato
-                                xHistorial.visible=false
-
-                            }
-                        }
-                        Rectangle{
-                            width: parent.height-4
-                            height: parent.height-4
-                            color: app.cTexto
-                            anchors.right: parent.right
-                            anchors.rightMargin: 2
-                            anchors.verticalCenter: parent.verticalCenter
-                            MouseArea{
-                                width: parent.width*1.5
-                                height: parent.height+lv.spacing
-                                anchors.verticalCenter: parent.verticalCenter
-                                onClicked: delHistorial(dato)
-                            }
-                            Text{
-                                text: "X"
-                                font.pixelSize: parent.width
-                                color: app.cFondo
-                                anchors.centerIn: parent
-                            }
-                        }
-                        Text{
-                            id: txtDato
-                            text: dato
-                            font.pixelSize: app.fs
-                            color: app.cTexto
-                            opacity: !tSetFS.running?1.0:0.0
-                            anchors.centerIn: parent
-                            Timer{
-                                id: tSetFS
-                                running: parent.contentWidth>parent.parent.width-app.fs*4
-                                repeat: true
-                                interval: 100
-                                onTriggered: parent.font.pixelSize-=2
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 
     Rectangle{
@@ -955,15 +861,25 @@ Window {
         onTriggered: getAppsList()
     }*/
 
+    // Zona libre de la pantalla: sin la hora/barra de estado de Android
+    // arriba ni la barra de navegación abajo
+    Item{
+        id: areaSegura
+        anchors.fill: parent
+        property int arriba: SafeArea.margins.top
+        property int abajo: SafeArea.margins.bottom
+        property int izquierda: SafeArea.margins.left
+        property int derecha: SafeArea.margins.right
+    }
     // Cabecera: menú (3 rayitas), logo y nombre arriba a la izquierda
     Row{
         id: xCabecera
         spacing: app.fs*0.6
         z: 20
         anchors.left: parent.left
-        anchors.leftMargin: app.fs
+        anchors.leftMargin: app.fs+areaSegura.izquierda
         anchors.top: parent.top
-        anchors.topMargin: app.fs
+        anchors.topMargin: app.fs*0.5+areaSegura.arriba
         Item{
             id: btnMenu
             width: app.fs*2.4
@@ -1039,6 +955,164 @@ Window {
                         if(index===0)getHistorial()
                         if(index===1)xAcercaDe.visible=true
                         if(index===2)xContacto.visible=true
+                    }
+                }
+            }
+        }
+    }
+    // Historial: tarjetas con el nombre de la app y su dirección
+    Rectangle{
+        id: xHistorial
+        visible: false
+        z: 30
+        color: app.cFondo
+        border.width: 2
+        border.color: app.cVerde
+        radius: app.fs*0.5
+        anchors.fill: parent
+        anchors.topMargin: app.fs+areaSegura.arriba
+        anchors.bottomMargin: app.fs+areaSegura.abajo
+        anchors.leftMargin: app.fs+areaSegura.izquierda
+        anchors.rightMargin: app.fs+areaSegura.derecha
+        MouseArea{anchors.fill: parent}
+        Text{
+            id: tituloHistorial
+            text: 'Historial'
+            font.pixelSize: app.fs*2
+            font.bold: true
+            color: app.cVerde
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: app.fs
+        }
+        Text{
+            text: lm.count===1?'1 app':lm.count+' apps'
+            font.pixelSize: app.fs*0.9
+            color: app.cVerde
+            opacity: 0.6
+            anchors.verticalCenter: tituloHistorial.verticalCenter
+            anchors.right: parent.right
+            anchors.rightMargin: app.fs
+        }
+        ListView{
+            id: lv
+            spacing: app.fs*0.5
+            clip: true
+            model: lm
+            delegate: compLv
+            anchors.top: tituloHistorial.bottom
+            anchors.topMargin: app.fs
+            anchors.bottom: btnCerrarHistorial.top
+            anchors.bottomMargin: app.fs
+            anchors.left: parent.left
+            anchors.leftMargin: app.fs
+            anchors.right: parent.right
+            anchors.rightMargin: app.fs
+            ListModel{
+                id: lm
+                function addItem(d){
+                    return{
+                        dato: d
+                    }
+                }
+            }
+        }
+        BotonVerde{
+            id: btnCerrarHistorial
+            text: 'Cerrar'
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: app.fs
+            onClicked: xHistorial.visible=false
+        }
+        Component{
+            id: compLv
+            Rectangle{
+                id: xItemLv
+                // Nombre corto: lo último de la url (o el código de la app)
+                property string nombre: {
+                    let d=(''+dato).trim()
+                    if(d.endsWith('/'))d=d.slice(0, -1)
+                    if(d.indexOf('/')<0)return 'App '+d
+                    return d.substring(d.lastIndexOf('/')+1)
+                }
+                width: lv.width
+                height: app.fs*3.4
+                radius: app.fs*0.4
+                color: maItem.pressed?'#003d12':'#00150a'
+                border.width: 1
+                border.color: Qt.rgba(0, 1, 0.25, 0.45)
+                Accessible.role: Accessible.Button
+                Accessible.name: 'Abrir '+nombre
+                Accessible.onPressAction: elegir()
+                function elegir(){
+                    tiAppId.text=dato
+                    xHistorial.visible=false
+                }
+                MouseArea{
+                    id: maItem
+                    anchors.fill: parent
+                    onClicked: xItemLv.elegir()
+                }
+                // Barrita verde a la izquierda
+                Rectangle{
+                    width: app.fs*0.3
+                    height: parent.height-app.fs*1.2
+                    radius: width*0.5
+                    color: app.cVerde
+                    anchors.left: parent.left
+                    anchors.leftMargin: app.fs*0.5
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Column{
+                    spacing: app.fs*0.15
+                    anchors.left: parent.left
+                    anchors.leftMargin: app.fs*1.4
+                    anchors.right: btnBorrar.left
+                    anchors.rightMargin: app.fs*0.5
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text{
+                        width: parent.width
+                        text: xItemLv.nombre
+                        font.pixelSize: app.fs*1.25
+                        font.bold: true
+                        color: app.cVerde
+                        elide: Text.ElideRight
+                    }
+                    Text{
+                        width: parent.width
+                        text: dato
+                        font.pixelSize: app.fs*0.8
+                        color: '#9dffb8'
+                        opacity: 0.75
+                        elide: Text.ElideMiddle
+                    }
+                }
+                // Botón para borrar del historial
+                Rectangle{
+                    id: btnBorrar
+                    width: app.fs*2
+                    height: width
+                    radius: width*0.5
+                    color: maBorrar.pressed?Qt.darker(app.cVerde, 1.5):app.cVerde
+                    anchors.right: parent.right
+                    anchors.rightMargin: app.fs*0.6
+                    anchors.verticalCenter: parent.verticalCenter
+                    Accessible.role: Accessible.Button
+                    Accessible.name: 'Borrar '+xItemLv.nombre+' del historial'
+                    Accessible.onPressAction: delHistorial(dato)
+                    Text{
+                        text: '✕'
+                        font.pixelSize: parent.width*0.55
+                        font.bold: true
+                        color: app.cTextoBoton
+                        anchors.centerIn: parent
+                    }
+                    MouseArea{
+                        id: maBorrar
+                        anchors.fill: parent
+                        anchors.margins: -app.fs*0.4
+                        onClicked: delHistorial(dato)
                     }
                 }
             }
@@ -1307,6 +1381,7 @@ Window {
         if(cant>0){
             xHistorial.visible=true
         }else{
+            xHistorial.visible=false
             l('El historial está vacío.')
         }
 

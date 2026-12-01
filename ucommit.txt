@@ -1,1 +1,1 @@
-Nueva GUI: cabecera con menú, tema oscuro verde Matrix, Acerca de y Contacto
+Cabecera debajo de la barra de estado y nuevo estilo del Historial
