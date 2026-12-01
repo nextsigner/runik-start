@@ -33,8 +33,8 @@ Window {
     property string uParams: ''
     property bool dev: false
     // Tamaño base de letras y componentes. Con la pantalla acostada (por
-    // ejemplo el celular en la TV con Roku/Smart Connect) se achica a un cuarto.
-    property real escalaApaisado: 0.25
+    // ejemplo el celular en la TV con Roku/Smart Connect) se achica a la mitad.
+    property real escalaApaisado: 0.5
     property bool apaisado: width>height
     property int fs: apaisado?width*0.035*escalaApaisado:width*0.035
     property var uAppsList: []
