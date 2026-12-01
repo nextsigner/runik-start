@@ -32,7 +32,11 @@ Window {
     property int version: 1
     property string uParams: ''
     property bool dev: false
-    property int fs: width*0.035
+    // Tamaño base de letras y componentes. Con la pantalla acostada (por
+    // ejemplo el celular en la TV con Roku/Smart Connect) se achica a un cuarto.
+    property real escalaApaisado: 0.25
+    property bool apaisado: width>height
+    property int fs: apaisado?width*0.035*escalaApaisado:width*0.035
     property var uAppsList: []
     // Texto de los términos y condiciones
     property string textoTerminos: '<b>TÉRMINOS Y CONDICIONES DE USO DE RUNIK</b><br>'
@@ -964,6 +968,52 @@ Window {
             font.pixelSize: app.fs*2
             color: app.cTexto
             anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+    // Botón de apagar: cierra esta instancia de Runik
+    Rectangle{
+        id: btnApagar
+        width: app.fs*2.4
+        height: width
+        radius: width*0.5
+        z: 20
+        color: maApagar.pressed?Qt.darker(app.cVerde, 1.5):app.cVerde
+        anchors.right: parent.right
+        anchors.rightMargin: app.fs+areaSegura.derecha
+        anchors.verticalCenter: xCabecera.verticalCenter
+        Accessible.role: Accessible.Button
+        Accessible.name: 'Cerrar Runik'
+        Accessible.onPressAction: Qt.quit()
+        Canvas{
+            id: iconoApagar
+            anchors.fill: parent
+            anchors.margins: parent.width*0.22
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                let ctx=getContext('2d')
+                ctx.reset()
+                let w=width, h=height
+                let r=Math.min(w, h)*0.42
+                let cx=w*0.5, cy=h*0.55
+                ctx.strokeStyle=app.cTextoBoton
+                ctx.lineWidth=Math.max(2, w*0.13)
+                ctx.lineCap='round'
+                // Círculo abierto arriba
+                ctx.beginPath()
+                ctx.arc(cx, cy, r, -Math.PI/2+0.6, 3*Math.PI/2-0.6, false)
+                ctx.stroke()
+                // Rayita vertical
+                ctx.beginPath()
+                ctx.moveTo(cx, cy-r-ctx.lineWidth*0.3)
+                ctx.lineTo(cx, cy-r*0.15)
+                ctx.stroke()
+            }
+        }
+        MouseArea{
+            id: maApagar
+            anchors.fill: parent
+            onClicked: Qt.quit()
         }
     }
     // Tocar fuera del menú lo cierra
