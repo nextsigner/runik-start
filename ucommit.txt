@@ -1,1 +1,1 @@
-Cabecera debajo de la barra de estado y nuevo estilo del Historial
+Términos y condiciones al primer inicio y en el menú; desarrollador en Acerca de

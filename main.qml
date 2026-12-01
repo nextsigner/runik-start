@@ -34,6 +34,38 @@ Window {
     property bool dev: false
     property int fs: width*0.035
     property var uAppsList: []
+    // Texto de los términos y condiciones
+    property string textoTerminos: '<b>TÉRMINOS Y CONDICIONES DE USO DE RUNIK</b><br>'
+        +'Última actualización: 30 de noviembre de 2026<br><br>'
+        +'<b>1. Aceptación.</b> Runik es una aplicación desarrollada y firmada por <b>Ricardo Martín Pizarro</b> (en adelante, el Desarrollador). '
+        +'Al tocar Acepto declarás que leíste y aceptás estos términos. Si no los aceptás, no podés usar Runik.<br><br>'
+        +'<b>2. Qué es Runik.</b> Runik es una herramienta que descarga y ejecuta aplicaciones escritas en QML (en adelante, aplicaciones internas) '
+        +'publicadas en repositorios de terceros, por ejemplo GitHub. Cada aplicación interna es creada, publicada y mantenida por su propio autor.<br><br>'
+        +'<b>3. Uso bajo tu propio riesgo.</b> Runik se ofrece en forma gratuita, tal cual y según disponibilidad, sin garantías de ningún tipo, '
+        +'expresas o implícitas: ni de funcionamiento, compatibilidad, disponibilidad, seguridad o exactitud, ni de que esté libre de errores. '
+        +'El uso de Runik y de cualquier aplicación interna es a exclusivo riesgo y responsabilidad de quien lo hace.<br><br>'
+        +'<b>4. Aplicaciones internas de terceros.</b> El Desarrollador no revisa, no controla, no aprueba ni se hace responsable de las aplicaciones internas '
+        +'que se ejecuten dentro de Runik, ni de su código, contenido, funcionamiento, datos que recolecten o usos que hagan de los permisos del equipo. '
+        +'La responsabilidad por cada aplicación interna es exclusiva de su autor. Ejecutá solo aplicaciones de fuentes en las que confíes.<br><br>'
+        +'<b>5. Permisos del equipo.</b> Para que las aplicaciones internas funcionen, Runik puede pedir acceso a internet, almacenamiento, cámara, micrófono '
+        +'y ubicación. Esos permisos quedan disponibles para las aplicaciones internas que decidas ejecutar. Podés quitarlos en cualquier momento desde los ajustes de Android.<br><br>'
+        +'<b>6. Responsabilidad de los programadores.</b> Quien publique o distribuya aplicaciones para Runik es el único responsable de ellas y se compromete a: '
+        +'cumplir las leyes vigentes, incluida la Ley 25.326 de Protección de Datos Personales; respetar los derechos de terceros, como la propiedad intelectual y la privacidad; '
+        +'no usar Runik para distribuir software malicioso, engañar a usuarios, obtener datos sin consentimiento ni cometer actos ilícitos; '
+        +'y mantener indemne al Desarrollador frente a cualquier reclamo, daño o gasto que se derive de sus aplicaciones o de su uso de Runik.<br><br>'
+        +'<b>7. Limitación de responsabilidad.</b> En la máxima medida permitida por la ley, el Desarrollador no será responsable por daños directos o indirectos, '
+        +'lucro cesante, pérdida de datos, daños a equipos o cualquier otro perjuicio derivado del uso, del mal uso o de la imposibilidad de usar Runik '
+        +'o las aplicaciones internas, ya sea por parte del usuario, de otros programadores o de terceros.<br><br>'
+        +'<b>8. Información de las aplicaciones.</b> Los resultados que muestren las aplicaciones internas, por ejemplo cálculos astronómicos o astrológicos, '
+        +'tienen fines informativos y de entretenimiento, y no reemplazan el asesoramiento de un profesional.<br><br>'
+        +'<b>9. Licencias de software libre.</b> Runik usa componentes de software libre, detallados en Acerca de. '
+        +'Estos términos no limitan los derechos que te otorgan esas licencias.<br><br>'
+        +'<b>10. Cambios.</b> El Desarrollador puede modificar estos términos. La versión vigente estará siempre disponible en el menú de Runik.<br><br>'
+        +'<b>11. Ley aplicable.</b> Estos términos se rigen por las leyes de la República Argentina. Si alguna cláusula fuera considerada inválida, '
+        +'las demás seguirán vigentes. Nada de lo aquí escrito limita los derechos que la ley reconoce al usuario y que no pueden renunciarse.<br><br>'
+        +'<b>12. Contacto.</b> Ricardo Martín Pizarro: '
+        +'<a href="mailto:nextsigner@gmail.com">nextsigner@gmail.com</a> · WhatsApp '
+        +'<a href="https://wa.me/5491138024370">+54 9 11 3802-4370</a>'
     // Tema oscuro: fondo negro, verde Matrix y botones verdes con letras negras
     property color cFondo: '#000000'
     property color cVerde: '#00ff41'
@@ -141,6 +173,9 @@ Window {
         property string uIdApp: ''
         property bool autoUpdateRunikGUI: true
         property bool autoLoad: true
+        // Términos y condiciones: false hasta que el usuario los acepta
+        property bool terminosAceptados: false
+        property string fechaTerminos: ''
     }
     Connections{
         target: qmlErrorLogger
@@ -741,6 +776,7 @@ Window {
         repeat: true
         interval: 1000
         onTriggered: {
+            if(!apps.terminosAceptados)return
             let param = unikObj.getRunikLaunchParameter();
             if (param !== "" && param !== app.uParams) {
                 procParams(param)
@@ -760,6 +796,15 @@ Window {
     Component.onCompleted: {
         let logoRunikStart=unikObj.getPath(3)+'/runik/runik-start-main/logo.png'
         if(app.isRunikStart && unikObj.fileExist(logoRunikStart))iconApp.source='file://'+logoRunikStart
+        if(!apps.terminosAceptados){
+            // Primera vez: no se usa Runik hasta aceptar los términos
+            xTerminos.modoAceptar=true
+            xTerminos.visible=true
+            return
+        }
+        iniciar()
+    }
+    function iniciar(){
         //let version=1
         let nVersionRunikStart=app.version
         let versionFp=unikObj.getPath(3)+'/runik/runik-start/version'
@@ -946,15 +991,19 @@ Window {
             spacing: app.fs*0.5
             anchors.centerIn: parent
             Repeater{
-                model: ['Historial', 'Acerca de', 'Contacto']
+                model: ['Historial', 'Acerca de', 'Contacto', 'Términos y condiciones']
                 BotonVerde{
                     text: modelData
-                    width: app.fs*10
+                    width: app.fs*13
                     onClicked: {
                         xMenu.visible=false
                         if(index===0)getHistorial()
                         if(index===1)xAcercaDe.visible=true
                         if(index===2)xContacto.visible=true
+                        if(index===3){
+                            xTerminos.modoAceptar=false
+                            xTerminos.visible=true
+                        }
                     }
                 }
             }
@@ -1122,6 +1171,7 @@ Window {
         id: xAcercaDe
         titulo: 'Acerca de Runik'
         texto: '<b>Runik</b> v'+app.version+'<br><br>'
+               +'Desarrollador: <b>Ricardo Martín Pizarro</b><br><br>'
                +'Runik fue creado con <b>Qt 6.11.0 Open Source</b> del Qt Project.<br><br>'
                +'<b>Licencias</b><br>'
                +'Qt es Copyright (C) The Qt Company Ltd. y otros colaboradores. '
@@ -1158,9 +1208,111 @@ Window {
         }
     }
 
+    // Términos y condiciones: al primer inicio (aceptar o salir) y desde el menú
+    Rectangle{
+        id: xTerminos
+        property bool modoAceptar: false
+        visible: false
+        z: 40
+        color: app.cFondo
+        border.width: 2
+        border.color: app.cVerde
+        radius: app.fs*0.5
+        anchors.fill: parent
+        anchors.topMargin: app.fs+areaSegura.arriba
+        anchors.bottomMargin: app.fs+areaSegura.abajo
+        anchors.leftMargin: app.fs+areaSegura.izquierda
+        anchors.rightMargin: app.fs+areaSegura.derecha
+        MouseArea{anchors.fill: parent}
+        Text{
+            id: tituloTerminos
+            text: 'Términos y condiciones'
+            font.pixelSize: app.fs*1.8
+            font.bold: true
+            color: app.cVerde
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: app.fs
+        }
+        Flickable{
+            id: flTerminos
+            anchors.top: tituloTerminos.bottom
+            anchors.topMargin: app.fs
+            anchors.bottom: xPieTerminos.top
+            anchors.bottomMargin: app.fs
+            anchors.left: parent.left
+            anchors.leftMargin: app.fs
+            anchors.right: parent.right
+            anchors.rightMargin: app.fs
+            contentWidth: width
+            contentHeight: txtTerminos.contentHeight
+            clip: true
+            Text{
+                id: txtTerminos
+                width: flTerminos.width
+                text: app.textoTerminos
+                textFormat: Text.RichText
+                wrapMode: Text.WordWrap
+                font.pixelSize: app.fs*1.05
+                color: app.cTexto
+                linkColor: '#ffffff'
+                onLinkActivated: function(link){ Qt.openUrlExternally(link) }
+            }
+        }
+        Column{
+            id: xPieTerminos
+            spacing: app.fs*0.6
+            width: parent.width-app.fs*2
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: app.fs
+            Text{
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                font.pixelSize: app.fs
+                color: '#ffffff'
+                text: xTerminos.modoAceptar
+                      ?'Para usar Runik tenés que leer y aceptar estos términos.'
+                      :'✓ Ya aceptaste estos términos y condiciones'+(apps.fechaTerminos!==''?' el '+apps.fechaTerminos:'')+'.'
+            }
+            Row{
+                spacing: app.fs
+                anchors.horizontalCenter: parent.horizontalCenter
+                BotonVerde{
+                    text: 'No acepto'
+                    visible: xTerminos.modoAceptar
+                    onClicked: Qt.quit()
+                }
+                BotonVerde{
+                    text: 'Acepto'
+                    visible: xTerminos.modoAceptar
+                    onClicked: {
+                        apps.terminosAceptados=true
+                        apps.fechaTerminos=Qt.formatDateTime(new Date(), 'dd/MM/yyyy hh:mm')
+                        xTerminos.modoAceptar=false
+                        xTerminos.visible=false
+                        iniciar()
+                    }
+                }
+                BotonVerde{
+                    text: 'Cerrar'
+                    visible: !xTerminos.modoAceptar
+                    onClicked: xTerminos.visible=false
+                }
+            }
+        }
+    }
+
     Shortcut{
         sequence: 'Esc'
         onActivated: {
+            if(xTerminos.visible){
+                // Sin aceptar los términos, atrás cierra Runik
+                if(xTerminos.modoAceptar)Qt.quit()
+                xTerminos.visible=false
+                return
+            }
             if(xMenu.visible){
                 xMenu.visible=false
                 return
