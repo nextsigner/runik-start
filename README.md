@@ -9,5 +9,7 @@ casi todos los actuales, o `..._armeabi-v7a.apk` para equipos de 32 bits. Desde 
 compara versiones y, si esta es más nueva que la que trae, la descarga y la abre sola.
 
 - `main.qml` es una copia de `Main.qml` de Runik. `version` es el número de versión de Runik al que corresponde.
+- `UsuarioRunik.qml` maneja el número de usuario y las instrucciones a distancia. Ver
+  [INSTRUCCIONES.md](https://github.com/nextsigner/runik/blob/main/INSTRUCCIONES.md).
 - No se edita acá: se cambia en Runik y se copia con `copiar_a_runik_start.sh`. Ver
   [ACTUALIZAR.md](https://github.com/nextsigner/runik/blob/main/ACTUALIZAR.md).
